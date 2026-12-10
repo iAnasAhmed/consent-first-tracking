@@ -1,5 +1,7 @@
 # Consent-first tracking (demo store)
 
+[![CI](https://github.com/iAnasAhmed/consent-first-tracking/actions/workflows/ci.yml/badge.svg)](https://github.com/iAnasAhmed/consent-first-tracking/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Case study: https://anasahmed-portfolio.pages.dev/projects/consent-tracking/
 
 A small store (Nour Home, wall prints) that tracks the full purchase journey in the browser and on the server.
