@@ -13,8 +13,15 @@ A small store (Nour Home, wall prints) that tracks the full purchase journey in 
 - **Tracking inspector** panel: every event, where it went, the dataLayer push and the hashed server payload.
 
 ## Run
-From the portfolio root: `node server.js`, then open http://localhost:3000/store/
-The store page is `web/src/app/store/page.tsx`; it loads `public/tracking.js`, the tracking layer itself.
+Needs Node 20 or newer. No install step: it uses only Node's built-in modules.
+
+```
+node server.js            # demo store at http://localhost:3000
+node --test               # 5 tests: dedup event_id, hashing, consent gate, dry-run
+```
+
+Open the store, accept or decline cookies, add a print and check out. The inspector under the products shows each event: its `event_id`, what the browser sent and what the server sent.
+`public/tracking.js` is the tracking layer. `tracking-api.js` builds the Conversions API and Measurement Protocol events. `server.js` serves both.
 
 ## Connect real (test) accounts
 Copy `.env.example` to `.env` and fill in the IDs. Set `META_TEST_EVENT_CODE` so events land in Events Manager > Test events, not in real reports.

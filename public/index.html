@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nour Home · consent-first tracking demo</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #1d1d1f; background: #f6f6f4; }
+  body { margin: 0; padding: 24px; max-width: 960px; margin-inline: auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .muted { color: #666; font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; min-height: 44px; }
+  button.primary { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  #consent { position: fixed; inset: auto 16px 16px; max-width: 520px; background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 4px 24px rgb(0 0 0 / .15); }
+  #log { background: #111; color: #d7ffd7; border-radius: 12px; padding: 12px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; max-height: 420px; overflow: auto; }
+</style>
+<script src="/config.js"></script>
+<script src="/tracking.js"></script>
+</head>
+<body>
+  <h1>Nour Home</h1>
+  <p class="muted">Demo store. Made-up products. Every event shows below: what went to the dataLayer, the Pixel and the server.</p>
+
+  <div class="grid" id="products"></div>
+  <p><button class="primary" id="checkout">Checkout (cash on delivery)</button> <button id="reset">Reset consent</button></p>
+
+  <h2 style="font-size:1.1rem">Tracking inspector</h2>
+  <div id="log">Waiting for events…</div>
+
+  <div id="consent" hidden>
+    <strong>Cookies</strong>
+    <p class="muted">Allow analytics and ads cookies? Nothing is tracked until you choose.</p>
+    <button class="primary" data-c="granted">Accept</button> <button data-c="denied">Decline</button>
+  </div>
+
+<script>
+  const PRODUCTS = [
+    { item_id: 'P-101', item_name: 'Nile at dusk print', price: 450 },
+    { item_id: 'P-102', item_name: 'Old Cairo map print', price: 380 },
+    { item_id: 'P-103', item_name: 'Desert line print', price: 320 },
+  ];
+  const cart = [];
+  const money = (items) => items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const T = window.Tracking;
+
+  const log = document.getElementById('log');
+  // One entry per event: the server result updates the same entry when it arrives
+  const entries = [];
+  const show = (rec) => {
+    if (rec.type === 'consent') return `consent → ${rec.value}`;
+    if (rec.blocked) return `${rec.name}  BLOCKED (no consent)`;
+    const s = rec.server;
+    const server = !rec.meta ? 'server: not sent (GA-only event)'
+      : !s || s.state === 'pending' ? 'server: sending…'
+      : s.state === 'done' ? `server: Meta ${s.meta?.mode}${s.ga4 ? ', GA4 ' + s.ga4.mode : ''}` : `server: ${s.state}`;
+    return `${rec.name}  event_id=${rec.event_id}\n  browser: ${rec.browser.join(', ') || 'none (no IDs set)'}\n  ${server}`;
+  };
+  T.onEvent((rec) => {
+    if (!entries.includes(rec)) entries.unshift(rec);
+    log.textContent = entries.slice(0, 30).map(show).join('\n\n');
+  });
+
+  const box = document.getElementById('products');
+  PRODUCTS.forEach((p) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<strong>${p.item_name}</strong><p class="muted">EGP ${p.price}</p><button>Add to cart</button>`;
+    el.querySelector('button').onclick = () => {
+      const line = { ...p, quantity: 1 };
+      cart.push(line);
+      T.track('add_to_cart', { currency: 'EGP', value: p.price, items: [line] });
+    };
+    box.appendChild(el);
+  });
+
+  document.getElementById('checkout').onclick = () => {
+    if (!cart.length) return alert('Add something first.');
+    const items = cart.slice();
+    T.track('begin_checkout', { currency: 'EGP', value: money(items), items });
+    T.track('purchase', { currency: 'EGP', value: money(items), transaction_id: 'T-' + Date.now(), payment_type: 'COD', items },
+      { email: 'test@example.com', phone: '01000000000', first_name: 'Test', city: 'Cairo', external_id: 'demo-1' });
+    cart.length = 0;
+  };
+
+  const banner = document.getElementById('consent');
+  if (!T.consent()) banner.hidden = false;
+  banner.querySelectorAll('button').forEach((b) => b.onclick = () => { T.setConsent(b.dataset.c); banner.hidden = true; T.track('page_view', {}); });
+  document.getElementById('reset').onclick = () => { localStorage.removeItem('consent'); location.reload(); };
+
+  if (T.consent()) T.track('page_view', {});
+  T.track('view_item_list', { item_list_name: 'Prints', items: PRODUCTS.map((p) => ({ ...p, quantity: 1 })) });
+</script>
+</body>
+</html>
